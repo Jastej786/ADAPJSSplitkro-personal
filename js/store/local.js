@@ -40,7 +40,9 @@ export const localStore = {
     return g;
   },
 
-  subscribe(id, cb) {
+  forget() { /* the group itself lives here, so removing it from the list keeps the data */ },
+
+  subscribe(id, cb) { // reading this browser can't fail, so no onError
     if (!listeners.has(id)) listeners.set(id, new Set());
     listeners.get(id).add(cb);
     cb(read(id));

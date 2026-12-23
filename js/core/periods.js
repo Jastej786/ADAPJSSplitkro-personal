@@ -51,6 +51,19 @@ export function resolvePeriod({ kind, offset = 0, from, to }, dataRange, now = n
   return { start: iso(s), end: iso(e), bucket: bucketFor(s, e), label: kind === "all" ? "All time" : rangeLabel(s, e) };
 }
 
+// The fair thing to compare with. A finished period compares with the whole one before it; the current one
+// compares with the same number of days, so 10 days of December aren't set against all of November.
+export function previousPeriod(f, dataRange, now = new Date()) {
+  const prev = resolvePeriod({ ...f, offset: (f.offset ?? 0) - 1 }, dataRange, now);
+  if ((f.offset ?? 0) !== 0) return { ...prev, partial: false };
+  const cur = resolvePeriod(f, dataRange, now);
+  const today = iso(now);
+  if (today >= cur.end) return { ...prev, partial: false };
+  const elapsed = Math.round((parseIso(today) - parseIso(cur.start)) / 86400000);
+  const cut = iso(addDays(parseIso(prev.start), elapsed));
+  return { ...prev, end: cut < prev.end ? cut : prev.end, partial: true };
+}
+
 export const inPeriod = (date, p) => (!p.start || date >= p.start) && (!p.end || date <= p.end);
 
 export const bucketKey = (date, bucket) => (bucket === "day" ? date : bucket === "month" ? date.slice(0, 7) : date.slice(0, 4));

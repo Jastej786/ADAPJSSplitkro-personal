@@ -20,6 +20,7 @@ export function remember(g) {
 }
 
 export function forget(gid) {
+  store.forget(gid);
   save(JOINED, getJoined().filter((x) => x.id !== gid));
   const me = load(ME, {});
   delete me[gid];
@@ -39,7 +40,7 @@ export async function createGroup({ name, currency, yourName, otherNames }) {
     members: [me, ...others], expenses: [], settlements: [], activity: [],
     createdAt: Date.now(), updatedAt: Date.now(),
   };
-  logActivity(g, `${yourName} created the group "${name}".`);
+  logActivity(g, `${yourName} created the group "${name}".`, me.id);
   await store.create(g);
   remember(g);
   setMe(g.id, me.id);
@@ -56,12 +57,12 @@ export async function joinGroup(ref) {
   return g;
 }
 
-export async function renameGroup(gid, name, actorName) {
+export async function renameGroup(gid, name, actorName, actorId) {
   name = name.trim();
   if (!name) throw new Error("Give the group a name.");
   const g = await store.update(gid, (x) => {
     x.name = name;
-    logActivity(x, `${actorName} renamed the group to "${name}".`);
+    logActivity(x, `${actorName} renamed the group to "${name}".`, actorId);
   });
   remember(g);
 }
@@ -71,10 +72,10 @@ export async function setSimplify(gid, on) {
 }
 
 // Opt the group in/out of the Friday email reminders (sent by the GitHub Actions job in reminders/).
-export async function setReminders(gid, on, actorName) {
+export async function setReminders(gid, on, actorName, actorId) {
   await store.update(gid, (g) => {
     g.reminders = on;
-    logActivity(g, `${actorName} turned weekly email reminders ${on ? "on" : "off"}.`);
+    logActivity(g, `${actorName} turned weekly email reminders ${on ? "on" : "off"}.`, actorId);
   });
 }
 

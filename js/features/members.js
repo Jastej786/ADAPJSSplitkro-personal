@@ -2,6 +2,7 @@ import { store } from "../store/index.js";
 import { uid } from "../core/id.js";
 import { netBalances } from "../core/balances.js";
 import { normalizeEmail } from "../core/email.js";
+import { normalizeUpi } from "../core/upi.js";
 import { logActivity } from "./activity.js";
 
 export const nameOf = (g, id) => g.members.find((m) => m.id === id)?.name ?? "Unknown";
@@ -17,7 +18,7 @@ export async function addMember(groupId, name, actorId) {
     }
     created = { id: uid(8), name };
     g.members.push(created);
-    logActivity(g, actorId ? `${nameOf(g, actorId)} added ${name} to the group.` : `${name} joined the group.`);
+    logActivity(g, actorId ? `${nameOf(g, actorId)} added ${name} to the group.` : `${name} joined the group.`, actorId ?? created.id);
   });
   return created;
 }
@@ -28,25 +29,33 @@ export async function removeMember(groupId, memberId, actorId) {
     if ((netBalances(g)[memberId] ?? 0) !== 0) throw new Error("Settle up with this person before removing them.");
     const m = g.members.find((x) => x.id === memberId);
     m.left = true;
-    logActivity(g, `${nameOf(g, actorId)} removed ${m.name} from the group.`);
+    logActivity(g, `${nameOf(g, actorId)} removed ${m.name} from the group.`, actorId);
   });
 }
 
-// Used for weekly reminder emails. Empty string clears it.
-export async function setMemberEmail(groupId, memberId, email, actorId) {
-  const clean = normalizeEmail(email);
-  if (clean === null) throw new Error("That doesn't look like a valid email address.");
-  await store.update(groupId, (g) => {
-    const m = g.members.find((x) => x.id === memberId);
-    if (clean) m.email = clean; else delete m.email;
-    logActivity(g, `${nameOf(g, actorId)} ${clean ? "set" : "cleared"} the reminder email for ${m.name}.`);
-  });
-}
-
-export async function renameMember(groupId, memberId, name) {
+// Name, email (weekly reminders) and UPI id (paying from Settle up). Empty email / UPI clears it.
+export async function updateMember(groupId, memberId, { name, email, upi }, actorId) {
   name = name.trim();
   if (!name) throw new Error("Enter a name.");
+  const mail = normalizeEmail(email);
+  if (mail === null) throw new Error("That doesn't look like a valid email address.");
+  const pay = normalizeUpi(upi);
+  if (pay === null) throw new Error("That doesn't look like a UPI ID. It should be like name@bank.");
+
   await store.update(groupId, (g) => {
-    g.members.find((m) => m.id === memberId).name = name;
+    if (g.members.some((m) => m.id !== memberId && !m.left && m.name.toLowerCase() === name.toLowerCase())) {
+      throw new Error(`${name} is already in this group.`);
+    }
+    const m = g.members.find((x) => x.id === memberId);
+    const actor = nameOf(g, actorId);
+    if (m.name !== name) {
+      logActivity(g, `${actor} renamed ${m.name} to ${name}.`, actorId);
+      m.name = name;
+    }
+    for (const [key, value, label] of [["email", mail, "reminder email"], ["upi", pay, "UPI ID"]]) {
+      if ((m[key] ?? "") === value) continue;
+      if (value) m[key] = value; else delete m[key];
+      logActivity(g, `${actor} ${value ? "set" : "cleared"} the ${label} for ${m.name}.`, actorId);
+    }
   });
 }

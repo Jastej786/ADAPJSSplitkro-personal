@@ -1,11 +1,13 @@
 import { renderHome } from "./ui/views/home.js";
 import { renderGroup } from "./ui/views/group.js";
+import { closeAllModals } from "./ui/modal.js";
 
 // Hash routes: #/  and  #/g/<groupId>[/<tab>]
 export function startRouter(root) {
   let cleanup = null;
 
   function route() {
+    closeAllModals();
     cleanup?.();
     cleanup = null;
     window.scrollTo(0, 0);

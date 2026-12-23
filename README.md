@@ -4,10 +4,18 @@ A Splitwise-style expense splitter. Plain HTML/CSS/JS ES modules, no build step,
 
 ## Features
 
-Groups · share links · multiple payers · split equally / exact / percent / shares · categories ·
-edit, delete & restore expenses · balances · simplify debts · settle up · activity log ·
-Insights (week / month / year / all-time / custom ranges, spending over time, categories, paid vs share, vs-previous-period) ·
-Expense search & filters (category, person, period) · month-grouped feed · CSV export · JSON backup/restore · dark/light toggle · mobile friendly · weekly Friday email reminders.
+- **Adding:** amount box that does sums (`120+45`), one-tap repeats of what you buy often, category guessed from the
+  name (Hinglish included), several payers, split equally / by amounts / percent / shares / items, notes.
+- **Monthly bills:** tick "Remind us to add this every month" and the group is nudged when it's due. Nothing is added by itself.
+- **Settling up:** simplified debts, UPI payment link (INR groups, once the person has a UPI ID in Settings), "Remind" over WhatsApp
+  or the phone's share sheet, and a breakdown of how each balance is worked out.
+- **Finding things:** search, filters by category / person / period, monthly totals with your share.
+- **Insights:** spending over time, by category, against the same point last month, with or without rent. Tap a bar to see its expenses.
+- **Trust:** the activity log says what an edit changed, deletes can be undone, new activity is badged.
+- **Everywhere:** installs to the home screen, opens and reads offline (changes need a connection), dark and light, CSV export, backup and restore.
+- **Friday email reminders** (optional, see below).
+
+Keyboard: `N` adds an expense, `/` searches, `Esc` closes.
 
 Dev tip: open the site with `?local` (e.g. `http://localhost:8000/?local`) to use browser storage even when Firebase is configured, so testing never touches the shared database.
 
@@ -17,14 +25,16 @@ Dev tip: open the site with `?local` (e.g. `http://localhost:8000/?local`) to us
 index.html            page shell
 css/styles.css        all styling
 firestore.rules       security rules for shared mode
+manifest.webmanifest  sw.js  icons/   install + offline
 js/
   main.js, router.js  bootstrap + hash routing (#/, #/g/<id>/<tab>)
   config.js           app name, currencies, Firebase config
-  core/               pure logic, no DOM: money, splits, balances, periods, stats, categories, ids, dates
+  core/               pure logic, no DOM: money, calc, splits, balances, periods, stats, categories, suggest (category guesses),
+                      recurring (monthly bills), upi, ids, dates
   store/              storage adapters: local.js (browser) / firebase.js (shared) / index.js (picks one)
-  features/           one file per feature: groups, members, expenses, settle, activity, export
+  features/           one file per feature: groups, members, expenses, settle, activity, share, export
   core/email.js       email validation shared by the app and the reminder job
-  ui/                 dom helper, modal, toast, expense/settle/who-am-I forms
+  ui/                 dom helper, icons, modal, toast, charts, expense form + detail, settle/member/who-am-I forms, category sorting
   ui/views/           home + group page and its tabs
 reminders/            Friday email job (runs in GitHub Actions, not in the browser): build.mjs + send.mjs
 .github/workflows/    weekly-reminders.yml (schedule + manual trigger)
@@ -36,12 +46,15 @@ tests/core.test.js    tests for the money maths  (npm test)
 ES modules need a server (opening `index.html` directly won't work):
 
 ```bash
-cd splitwise-app
+cd ADAPJSSplitkro-personal
 python3 -m http.server 8000     # then open http://localhost:8000
 node --test tests/              # optional: run the tests
 ```
 
-Out of the box this is **local mode**: data stays in your own browser.
+With `firebase: null` in `js/config.js` this is **local mode**: data stays in your own browser. This copy has Firebase set up,
+so add `?local` while testing. The service worker is off on localhost; add `?sw` to try it.
+
+To teach it a new word, add it to the lists in `js/core/suggest.js`.
 
 ## 1. Host it free (GitHub Pages)
 
@@ -75,7 +88,7 @@ what they owe and to whom, and what they will receive and from whom, e.g.
 "You owe ₹1,250 in Flat 4B: ₹800 to Asha, ₹450 to Ravi" or "You're owed ₹900: ₹600 from Ravi, ₹300 from Meera".
 Settled-up people get nothing.
 
-**In the app:** group → Settings → *Add email* next to each member, then tick **Weekly reminders**.
+**In the app:** group → Settings → tap each member to add an email, then tick the box under **Friday email**.
 
 **One-time setup** (GitHub repo → Settings → Secrets and variables → Actions → *New repository secret*):
 
@@ -96,6 +109,6 @@ Delete the downloaded JSON key file afterwards (`.gitignore` already blocks the 
 - Logs on a public repo are public, so the job logs only masked addresses and counts, never names or amounts.
 - GitHub may start scheduled runs a few minutes late, and **pauses schedules on repos with no activity for 60 days**
   (a push or a manual run re-enables it).
-- Emails are stored in the group data, so anyone with the group link can see them (and add one for someone else).
-  Add only addresses of people who are fine with that.
+- Emails and UPI IDs are stored in the group data, so anyone with the group link can see them (and add one for someone else).
+  Add only details of people who are fine with that. If the person being paid has a UPI ID, the email includes it.
 - Gmail allows ~500 emails/day, far beyond a friend group.

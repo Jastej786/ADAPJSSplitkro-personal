@@ -3,6 +3,7 @@
 import { debtsFor } from "../js/core/balances.js";
 import { fmt } from "../js/core/money.js";
 import { normalizeEmail } from "../js/core/email.js";
+import { normalizeUpi } from "../js/core/upi.js";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 // Names are user-typed and the group doc is writable by anyone with the link: keep them short and single-line.
@@ -25,13 +26,13 @@ export function buildReminders(group, siteUrl) {
 
   const owes = new Map();  // member id -> [{ who, amount }]  what they must pay
   const owed = new Map();  // member id -> [{ who, amount }]  what they will receive
-  const add = (map, id, who, amount) => {
+  const add = (map, id, who, amount, upi) => {
     if (!map.has(id)) map.set(id, []);
-    map.get(id).push({ who, amount });
+    map.get(id).push({ who, amount, upi });
   };
   for (const d of debtsFor(group)) {
     if (!(d.amount > 0)) continue;
-    add(owes, d.from, nameOf(d.to), d.amount);
+    add(owes, d.from, nameOf(d.to), d.amount, normalizeUpi(byId.get(d.to)?.upi));
     add(owed, d.to, nameOf(d.from), d.amount);
   }
 
@@ -51,7 +52,7 @@ export function buildReminders(group, siteUrl) {
     const text = [
       `Hi ${name},`, "",
       `Friendly Friday reminder: here's where you stand in "${groupName}".`, "",
-      ...(pay.length ? [`You owe ${money(sum(pay))}:`, ...pay.map((r) => `  • ${money(r.amount)} to ${r.who}`), ""] : []),
+      ...(pay.length ? [`You owe ${money(sum(pay))}:`, ...pay.map((r) => `  • ${money(r.amount)} to ${r.who}${r.upi ? ` (UPI: ${r.upi})` : ""}`), ""] : []),
       ...(receive.length ? [`You'll receive ${money(sum(receive))}:`, ...receive.map((r) => `  • ${money(r.amount)} from ${r.who}`), ""] : []),
       `Open the group: ${link}`, "",
       "You're getting this because weekly reminders are on for this group. Turn them off in the group's Settings,",
@@ -60,7 +61,7 @@ export function buildReminders(group, siteUrl) {
 
     const section = (title, rows, preposition, color) => rows.length ? `
 <p style="margin:18px 0 6px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#7d8982">${esc(title)} · <span style="color:${color}">${esc(money(sum(rows)))}</span></p>
-<ul style="margin:0;padding-left:20px;font-size:15px;line-height:1.7">${rows.map((r) => `<li><strong>${esc(money(r.amount))}</strong> ${preposition} ${esc(r.who)}</li>`).join("")}</ul>` : "";
+<ul style="margin:0;padding-left:20px;font-size:15px;line-height:1.7">${rows.map((r) => `<li><strong>${esc(money(r.amount))}</strong> ${preposition} ${esc(r.who)}${r.upi ? ` <span style="color:#7d8982">(UPI: ${esc(r.upi)})</span>` : ""}</li>`).join("")}</ul>` : "";
 
     const html = `<!doctype html><html><body style="margin:0;background:#f6f4ef;font-family:Helvetica,Arial,sans-serif;color:#16211d">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">

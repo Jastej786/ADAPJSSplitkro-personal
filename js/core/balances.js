@@ -16,6 +16,20 @@ export function netBalances(group) {
   return net;
 }
 
+// The working behind one person's balance: paid - share + sent - received = net.
+export function ledgerFor(group, id) {
+  const t = { paid: 0, share: 0, sent: 0, received: 0 };
+  for (const e of live(group.expenses)) {
+    t.paid += e.payers[id] ?? 0;
+    t.share += e.owed[id] ?? 0;
+  }
+  for (const s of live(group.settlements)) {
+    if (s.from === id) t.sent += s.amount;
+    if (s.to === id) t.received += s.amount;
+  }
+  return { ...t, net: t.paid - t.share + t.sent - t.received };
+}
+
 // Greedy "minimum cash flow": fewest transfers that clear all nets.
 // Returns [{ from: debtor, to: creditor, amount }].
 export function minimizeTransfers(net) {

@@ -64,7 +64,7 @@ for (const doc of (await db.collection("groups").get()).docs) {
 console.log(`Scanned ${scanned} group(s): ${groups} with reminders on, ${withEmail} member(s) with an email in those.`);
 console.log(`${dryRun ? "Dry run: " : ""}${sent} email(s) ${dryRun ? "would be sent" : "sent"}, ${failed} failed.`);
 if (scanned === 0) console.log("Hint: the database has no groups. Check FIREBASE_SERVICE_ACCOUNT belongs to the right Firebase project.");
-else if (groups === 0) console.log("Hint: no group has 'Weekly reminders' ticked. Tick it in the group's Settings on the live site (not ?local).");
-else if (withEmail === 0) console.log("Hint: reminders are on, but no member has an email. Use 'Add email' in the group's Settings.");
+else if (groups === 0) console.log("Hint: no group has the 'Friday email' box ticked. Tick it in the group's Settings on the live site (not ?local).");
+else if (withEmail === 0) console.log("Hint: reminders are on, but no member has an email. Tap a member in the group's Settings to add one.");
 else if (sent === 0) console.log("Hint: nobody with an email has an outstanding balance (everyone is settled up), so there is nothing to send.");
 process.exit(failed ? 1 : 0);

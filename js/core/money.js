@@ -15,6 +15,14 @@ export function fmt(cents, currency = "INR") {
   return new Intl.NumberFormat(localeFor(currency), { style: "currency", currency }).format(cents / 100);
 }
 
+// Drops ".00" but keeps real paise, for lists and headings.
+export function fmtTrim(cents, currency = "INR") {
+  return new Intl.NumberFormat(localeFor(currency), { style: "currency", currency, minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(cents / 100);
+}
+
+export const symbolOf = (currency = "INR") => new Intl.NumberFormat(localeFor(currency), { style: "currency", currency })
+  .formatToParts(0).find((p) => p.type === "currency").value;
+
 // No decimals, for headline numbers.
 export function fmtWhole(cents, currency = "INR") {
   return new Intl.NumberFormat(localeFor(currency), { style: "currency", currency, maximumFractionDigits: 0 }).format(cents / 100);

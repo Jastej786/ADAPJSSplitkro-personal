@@ -10,10 +10,12 @@ function stack() {
   return el;
 }
 
-export function toast(message, kind = "info") {
-  const el = h("div", { class: `toast ${kind}` }, message);
+// action = { label, run } adds a button, e.g. Undo.
+export function toast(message, kind = "info", action = null) {
+  const el = h("div", { class: `toast ${kind}` }, h("span", {}, message),
+    action && h("button", { type: "button", onclick: () => { el.remove(); action.run(); } }, action.label));
   stack().append(el);
-  setTimeout(() => el.remove(), 3500);
+  setTimeout(() => el.remove(), action ? 7000 : 3500);
 }
 
 // Runs an async action, showing any error as a toast. Returns true on success.
@@ -24,5 +26,14 @@ export async function attempt(fn) {
   } catch (err) {
     toast(err.message || String(err), "error");
     return false;
+  }
+}
+
+export async function copyText(text, done) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(done);
+  } catch {
+    toast("Couldn't copy. Select the text and copy it by hand.", "error");
   }
 }

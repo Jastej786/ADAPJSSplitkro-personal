@@ -34,7 +34,7 @@ export function computeOwed(total, type, ids, vals = {}) {
       owed[id] = c;
       sum += c;
     }
-    if (sum !== total) return { error: `Amounts differ from the total by ${((total - sum) / 100).toFixed(2)}.` };
+    if (sum !== total) return { error: sum < total ? `${((total - sum) / 100).toFixed(2)} still to assign.` : `${((sum - total) / 100).toFixed(2)} too much assigned.` };
     return { owed };
   }
 
@@ -51,6 +51,22 @@ export function computeOwed(total, type, ids, vals = {}) {
   }
   if (!(sum > 0)) return { error: "Shares must add up to more than zero." };
   return { owed: allocate(total, ids, weights) };
+}
+
+// Itemised bill. items: [{ name, amount (cents), ids }]. Each item is shared equally by its people, then the
+// whole is scaled to the bill total, so delivery, tax or a discount lands in proportion to what each person had.
+export function computeItems(total, items) {
+  if (!(total > 0)) return { error: "Enter an amount greater than zero." };
+  const used = items.filter((i) => i.amount !== 0 || i.name);
+  if (!used.length) return { error: "Add at least one item." };
+  const weights = {};
+  for (const it of used) {
+    const what = it.name || "an item";
+    if (!(it.amount > 0)) return { error: `Enter an amount for ${what}.` };
+    if (!it.ids.length) return { error: `Say who shared ${what}.` };
+    for (const id of it.ids) weights[id] = (weights[id] ?? 0) + it.amount / it.ids.length;
+  }
+  return { owed: allocate(total, Object.keys(weights), weights), itemsTotal: used.reduce((s, i) => s + i.amount, 0) };
 }
 
 export function validatePayers(total, payers) {

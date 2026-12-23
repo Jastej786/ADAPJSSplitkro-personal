@@ -2,10 +2,18 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f6f4ef">
+  <meta name="description" content="Split expenses with friends and flatmates.">
   <title>SplitBroo</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💸</text></svg>">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <script>
+    // Before the first paint, so a saved dark or light choice doesn't flash.
+    try { const t = localStorage.getItem("splitapp:theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap">
@@ -13,10 +21,12 @@
 </head>
 <body>
   <header class="topbar">
-    <a href="#/" class="brand"><span class="logo">◐</span><span id="app-name">SplitBroo</span></a>
-    <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle dark mode">☾</button>
+    <a href="#/" class="brand"><span class="logo" aria-hidden="true">◐</span><span id="app-name">SplitBroo</span></a>
+    <button id="theme-toggle" class="theme-btn" type="button" aria-label="Switch between light and dark"></button>
   </header>
+  <div id="offline" class="offline" role="status" hidden>You're offline. You can look around, but changes need a connection.</div>
   <main id="app"></main>
+  <noscript>SplitBroo needs JavaScript.</noscript>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>
